@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 from zipfile import ZipFile, BadZipFile
 from xml.etree import ElementTree as E
-from visio_checks import REL, VREL, RID, VIS, _target
+from visio_checks import REL, VREL, VIS, _target, page_relationship_id
 
 DEFAULT_FONTS = ("Calibri", "Times New Roman", "SimSun", "SimHei")
 groups = {
@@ -94,11 +94,10 @@ def rebuild(f, target):
         pages = E.fromstring(z.read(index))
         if len(pages) != 1 or pages[0].tag != VIS + "Page":
             raise ValueError("Only single-page vector drawings supported")
-        ref = pages[0].find(VIS + "Rel")
-        rid = ref.get(RID) if ref is not None else None
+        rid = page_relationship_id(pages[0])
         rels = E.fromstring(z.read("visio/pages/_rels/pages.xml.rels"))
         links = [x for x in rels.findall(REL + "Relationship") if x.get("Id") == rid]
-        if (not rid or len(links) != 1 or links[0].get("Type") != VREL + "page"
+        if (len(links) != 1 or links[0].get("Type") != VREL + "page"
                 or links[0].get("TargetMode", "Internal") != "Internal"):
             raise ValueError("Expected one internal page relationship")
         r = E.fromstring(z.read(_target(index, links[0].get("Target", ""))))

@@ -13,6 +13,7 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "examples"), str(ROOT / "scripts")]
 from make_sample import parts
+from visio_checks import inspect_vsdx
 from visio_rebuild_vdx import rebuild
 
 PAGE = "visio/pages/page1.xml"
@@ -59,6 +60,17 @@ class RebuildTests(unittest.TestCase):
         second = self.target.with_name("second.vdx")
         rebuild(self.source, second)
         self.assertNotIn(b"ExampleFace", second.read_bytes())
+
+    def test_ambiguous_page_does_not_silently_use_first_reference(self):
+        package = parts()
+        index = "visio/pages/pages.xml"
+        package[index] = package[index].replace('</Page>', '<Rel r:id="rId2"/></Page>')
+        self.write(package)
+        errors, _, _ = inspect_vsdx(self.source)
+        self.assertTrue(any("multiple" in error.lower() for error in errors), errors)
+        with self.assertRaisesRegex(ValueError, "multiple"):
+            rebuild(self.source, self.target)
+        self.assertFalse(self.target.exists())
 
     def test_stop_on_unsupported_inputs(self):
         for key, old, new in [

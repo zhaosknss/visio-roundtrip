@@ -16,6 +16,16 @@ CT = "{http://schemas.openxmlformats.org/package/2006/content-types}"
 VREL = "http://schemas.microsoft.com/visio/2010/relationships/"
 
 
+def page_relationship_id(page):
+    """Require one unambiguous link from the page index to the drawing."""
+    refs = page.findall(VIS + "Rel")
+    if len(refs) > 1:
+        raise ValueError("Page has multiple relationship references.")
+    if not refs or not refs[0].get(RID, "").strip():
+        raise ValueError("Page has no relationship ID.")
+    return refs[0].get(RID)
+
+
 def _target(source, target):
     """Resolve an internal OPC relationship relative to its source part."""
     uri = urlsplit(target)
@@ -139,10 +149,10 @@ def inspect_vsdx(path) -> tuple[list[str], list[str], str]:
                         failures.append("No pages listed in Visio page index.")
                     seen = set()
                     for entry in entries:
-                        ref = entry.find(VIS + "Rel")
-                        rid = ref.get(RID) if ref is not None else None
-                        if not rid:
-                            failures.append("Page has no relationship ID.")
+                        try:
+                            rid = page_relationship_id(entry)
+                        except ValueError as exc:
+                            failures.append(str(exc))
                             continue
                         page = follow(index, "page", rid)
                         if not page:
