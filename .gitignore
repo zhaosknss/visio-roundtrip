@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+*.vsd
+*.vsdx
+*.vdx
+*.vsdm
+*.png
+_check/
+out/
+*.zip
+.DS_Store
+Thumbs.db
